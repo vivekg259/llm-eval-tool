@@ -1,0 +1,3 @@
+# No required dependencies — the tool runs on the Python 3.10+ standard
+# library alone. The optional LLM-as-judge also uses only the standard
+# library; it just needs GEMINI_API_KEY or OPENAI_API_KEY in the environment.
