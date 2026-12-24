@@ -59,7 +59,7 @@ Evaluated 10 responses
   mean instruction-following: 0.9
   hallucination risk:         {'low': 8, 'medium': 1, 'high': 1}
   flagged for review:         ['hallucination-1', 'refusal-1']
-Reports written: reports/report.json , reports/report.md
+Reports written: reports/report.json , reports/report.md , reports/report.csv
 
 # LLM Evaluation Report
 
@@ -79,13 +79,15 @@ Reports written: reports/report.json , reports/report.md
 | ... | | | | |
 ```
 
-Two files are written: `report.json` (full per-row detail, for scripts and
-dashboards) and `report.md` (human-readable summary).
+Three files are written: `report.json` (full per-row detail, for scripts and
+dashboards), `report.md` (human-readable summary) and `report.csv` (one row
+per response — id, accuracy, instruction score, hallucination risk and flags —
+for spreadsheet review and filtering).
 
 ## How it works
 
 ```text
-JSONL dataset ──► load + validate ──► per-row scorers ──► aggregate ──► report.json / report.md
+JSONL dataset ──► load + validate ──► per-row scorers ──► aggregate ──► report.json / .md / .csv
                                         ├─ accuracy (token F1)
                                         ├─ instruction checks
                                         ├─ hallucination flags
@@ -96,7 +98,7 @@ JSONL dataset ──► load + validate ──► per-row scorers ──► aggr
 |---|---|
 | `eval_tool/scorers.py` | Heuristic accuracy, instruction and hallucination scorers |
 | `eval_tool/judge.py` | Optional LLM-as-judge via Gemini/OpenAI (stdlib `urllib` only) |
-| `eval_tool/report.py` | Dataset loading, aggregation, JSON/Markdown reports |
+| `eval_tool/report.py` | Dataset loading, aggregation, JSON/Markdown/CSV reports |
 | `eval_tool/cli.py` | Command-line interface |
 | `data/sample.jsonl` | 10-row demo dataset (good, wrong, format-breaking and hallucinating responses) |
 | `tests/test_scorers.py` | Unit tests |
@@ -116,8 +118,8 @@ python -m unittest discover -s tests -v
 - **No dependencies, no keys in code.** API keys are read from environment
   variables only. Judge failures (network, quota, bad JSON) are recorded
   per-row instead of crashing the run.
-- Natural next steps: semantic similarity via embeddings, per-category
-  breakdowns, and a CSV export for spreadsheet review.
+- Natural next steps: semantic similarity via embeddings and per-category
+  breakdowns.
 
 ## License
 
