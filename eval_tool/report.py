@@ -1,7 +1,9 @@
-"""Run the evaluation over a dataset and build JSON + Markdown reports."""
+"""Run the evaluation over a dataset and build JSON, Markdown and CSV reports."""
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from pathlib import Path
 
@@ -103,12 +105,39 @@ def to_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_reports(report: dict, out_dir: str | Path) -> tuple[Path, Path]:
+def to_csv(report: dict) -> str:
+    """One row per response, for spreadsheet review or filtering.
+
+    Flags are joined with "; " so the csv module can quote the field
+    safely when a flag itself contains a comma.
+    """
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["id", "accuracy", "exact_match", "instruction_score",
+                     "instructions_passed", "instructions_total",
+                     "hallucination_risk", "flags"])
+    for r in report["results"]:
+        writer.writerow([
+            r["id"],
+            r["accuracy"]["score"],
+            r["accuracy"]["exact_match"],
+            r["instruction_following"]["score"],
+            r["instruction_following"]["passed"],
+            r["instruction_following"]["total"],
+            r["hallucination"]["risk"],
+            "; ".join(r["hallucination"]["flags"]),
+        ])
+    return out.getvalue()
+
+
+def write_reports(report: dict, out_dir: str | Path) -> tuple[Path, Path, Path]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     json_path = out / "report.json"
     md_path = out / "report.md"
+    csv_path = out / "report.csv"
     json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False),
                          encoding="utf-8")
     md_path.write_text(to_markdown(report), encoding="utf-8")
-    return json_path, md_path
+    csv_path.write_text(to_csv(report), encoding="utf-8", newline="")
+    return json_path, md_path, csv_path

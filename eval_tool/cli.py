@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("dataset", help="JSONL file: one {prompt, response, "
                                         "expected?, constraints?} per line")
     parser.add_argument("--out", default="reports",
-                        help="output folder for report.json / report.md "
+                        help="output folder for report.json / report.md / report.csv "
                              "(default: reports)")
     parser.add_argument("--judge", choices=["none", "auto", "gemini", "openai"],
                         default="none",
@@ -38,14 +38,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     report = evaluate(rows, judge=args.judge)
-    json_path, md_path = write_reports(report, args.out)
+    json_path, md_path, csv_path = write_reports(report, args.out)
     s = report["summary"]
     print(f"Evaluated {s['total']} responses")
     print(f"  mean accuracy:              {s['mean_accuracy']}")
     print(f"  mean instruction-following: {s['mean_instruction_following']}")
     print(f"  hallucination risk:         {s['hallucination_risk_counts']}")
     print(f"  flagged for review:         {s['flagged_for_review'] or 'none'}")
-    print(f"Reports written: {json_path} , {md_path}")
+    print(f"Reports written: {json_path} , {md_path} , {csv_path}")
     if args.print:
         print("\n" + to_markdown(report))
     return 0
