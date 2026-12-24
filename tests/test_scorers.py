@@ -2,7 +2,7 @@
 
 import unittest
 
-from eval_tool.report import evaluate, load_jsonl
+from eval_tool.report import evaluate, load_jsonl, to_csv
 from eval_tool.scorers import (flag_hallucinations, score_accuracy,
                                score_instructions)
 
@@ -53,6 +53,25 @@ class TestEndToEnd(unittest.TestCase):
         self.assertEqual(report["summary"]["total"], len(rows))
         self.assertIn("hallucination-1",
                       report["summary"]["flagged_for_review"])
+
+
+class TestCsvExport(unittest.TestCase):
+    def test_csv_has_header_and_one_row_per_result(self):
+        rows = load_jsonl("data/sample.jsonl")
+        lines = to_csv(evaluate(rows)).strip().splitlines()
+        self.assertEqual(
+            lines[0],
+            "id,accuracy,exact_match,instruction_score,"
+            "instructions_passed,instructions_total,hallucination_risk,flags")
+        self.assertEqual(len(lines), len(rows) + 1)
+
+    def test_csv_quotes_flags_containing_commas(self):
+        report = evaluate([{
+            "id": "x-1", "prompt": "When?", "expected": "Paris",
+            "response": "It happened in 1999 with 42 people.",
+        }])
+        # The numbers flag lists values with commas, so the field is quoted.
+        self.assertIn('"', to_csv(report).splitlines()[1])
 
 
 if __name__ == "__main__":
