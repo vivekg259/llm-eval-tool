@@ -96,7 +96,8 @@ def score_instructions(prompt: str, response: str,
 
     Supported constraint keys in the dataset:
       max_words (int), min_words (int), must_include (list[str]),
-      must_not_include (list[str]), format ("json" | "bullets" | "yes_no")
+      must_not_include (list[str]), format ("json" | "bullets" | "yes_no"),
+      json_keys (list[str] — keys a JSON-object response must contain)
     """
     checks: list[dict] = []
     merged = {**_parse_prompt_constraints(prompt), **(constraints or {})}
@@ -122,13 +123,24 @@ def score_instructions(prompt: str, response: str,
             else "forbidden phrase present")
 
     fmt = merged.get("format")
-    if fmt == "json":
+    required_keys = merged.get("json_keys") or []
+    if fmt == "json" or required_keys:
         try:
-            json.loads(response)
-            add("format:json", True, "valid JSON")
+            parsed = json.loads(response)
+            valid_json = True
         except (ValueError, TypeError):
-            add("format:json", False, "response is not valid JSON")
-    elif fmt == "bullets":
+            parsed, valid_json = None, False
+        if fmt == "json":
+            add("format:json", valid_json,
+                "valid JSON" if valid_json else "response is not valid JSON")
+        if required_keys:
+            # A list/scalar/invalid response has none of the required keys.
+            missing = [k for k in required_keys
+                       if not isinstance(parsed, dict) or k not in parsed]
+            add("format:json_keys", not missing,
+                "all required keys present" if not missing
+                else f"missing keys: {', '.join(missing)}")
+    if fmt == "bullets":
         lines = [ln.strip() for ln in response.splitlines() if ln.strip()]
         bullet_lines = [ln for ln in lines if ln.startswith(("-", "*", "•"))]
         add("format:bullets", bool(lines) and len(bullet_lines) == len(lines),
