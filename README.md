@@ -43,12 +43,14 @@ One JSON object per line. `prompt` and `response` are required;
 `expected` and `constraints` are optional.
 
 ```json
-{"id": "json-1", "prompt": "Return the user as JSON. Name is Asha, age 24.", "response": "{\"name\": \"Asha\", \"age\": 24}", "expected": "{\"name\": \"Asha\", \"age\": 24}", "constraints": {"format": "json"}}
+{"id": "json-1", "prompt": "Return the user as JSON. Name is Asha, age 24.", "response": "{\"name\": \"Asha\", \"age\": 24}", "expected": "{\"name\": \"Asha\", \"age\": 24}", "constraints": {"format": "json", "json_keys": ["name", "age"]}}
 {"id": "summary-1", "prompt": "Summarise photosynthesis in maximum 15 words.", "response": "Plants convert sunlight, water and carbon dioxide into oxygen and glucose energy.", "expected": "Plants use sunlight water and carbon dioxide to make glucose and oxygen", "constraints": {"max_words": 15}}
 ```
 
 Supported constraints: `max_words`, `min_words`, `must_include` (list),
-`must_not_include` (list), `format` (`"json"` | `"bullets"` | `"yes_no"`).
+`must_not_include` (list), `format` (`"json"` | `"bullets"` | `"yes_no"`),
+`json_keys` (list of keys a JSON-object response must contain — a response
+that is valid JSON but missing a required key still fails this check).
 
 ## Example output
 
@@ -56,7 +58,7 @@ Supported constraints: `max_words`, `min_words`, `must_include` (list),
 $ python -m eval_tool.cli data/sample.jsonl --print
 Evaluated 10 responses
   mean accuracy:              0.615
-  mean instruction-following: 0.9
+  mean instruction-following: 0.883
   hallucination risk:         {'low': 8, 'medium': 1, 'high': 1}
   flagged for review:         ['hallucination-1', 'refusal-1']
 Reports written: reports/report.json , reports/report.md , reports/report.csv
@@ -66,7 +68,7 @@ Reports written: reports/report.json , reports/report.md , reports/report.csv
 - **Total responses:** 10
 - **Mean accuracy (token F1):** 0.615
 - **Exact matches:** 4/10
-- **Mean instruction-following:** 0.9
+- **Mean instruction-following:** 0.883
 - **Perfect instruction scores:** 8/10
 - **Hallucination risk:** low=8, medium=1, high=1
 - **Flagged for human review:** hallucination-1, refusal-1
