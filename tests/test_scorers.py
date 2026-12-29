@@ -30,6 +30,29 @@ class TestInstructions(unittest.TestCase):
         self.assertEqual(ok["score"], 1.0)
         self.assertLess(bad["score"], 1.0)
 
+    def test_json_keys_present(self):
+        result = score_instructions(
+            "Return JSON", '{"name": "Asha", "age": 24}',
+            {"format": "json", "json_keys": ["name", "age"]})
+        self.assertEqual(result["score"], 1.0)
+
+    def test_json_keys_missing(self):
+        result = score_instructions(
+            "Return JSON", '{"name": "Asha"}',
+            {"format": "json", "json_keys": ["name", "age"]})
+        self.assertLess(result["score"], 1.0)
+        keys_check = [c for c in result["checks"]
+                      if c["check"] == "format:json_keys"][0]
+        self.assertFalse(keys_check["passed"])
+        self.assertIn("age", keys_check["detail"])
+
+    def test_json_keys_without_object_response(self):
+        # Valid JSON but not an object, and plain text: both miss the keys.
+        for response in ('["name", "age"]', "name is Asha, age is 24"):
+            result = score_instructions(
+                "Return JSON", response, {"json_keys": ["name", "age"]})
+            self.assertLess(result["score"], 1.0, response)
+
     def test_must_include(self):
         result = score_instructions("Invite", "hello", {"must_include": ["Python"]})
         self.assertLess(result["score"], 1.0)
