@@ -72,6 +72,20 @@ def score_accuracy(response: str, expected: str | None) -> dict:
 
 
 # ------------------------------------------------------- instruction checks
+def count_sentences(text: str) -> int:
+    """Count sentences by their ending punctuation (. ! ?).
+
+    A decimal point ("3.5") does not end a sentence, because it is not
+    followed by a space. Text with no ending punctuation still counts as
+    one sentence; empty text counts as zero.
+    """
+    stripped = (text or "").strip()
+    if not stripped:
+        return 0
+    endings = re.findall(r"[.!?]+(?=\s|$)", stripped)
+    return max(len(endings), 1)
+
+
 def _parse_prompt_constraints(prompt: str) -> dict:
     """Pull simple, checkable constraints out of the prompt text itself."""
     p = prompt.lower()
@@ -81,6 +95,11 @@ def _parse_prompt_constraints(prompt: str) -> dict:
         found["max_words"] = int(m.group(1))
     if "one word" in p or "single word" in p:
         found["max_words"] = 1
+    m = re.search(r"(?:in|within|max(?:imum)?|under)\s+(?:of\s+)?(\d+)\s+sentences?", p)
+    if m:
+        found["max_sentences"] = int(m.group(1))
+    if "one sentence" in p or "single sentence" in p:
+        found["max_sentences"] = 1
     if "bullet" in p:
         found["format"] = "bullets"
     if "json" in p:
@@ -95,7 +114,8 @@ def score_instructions(prompt: str, response: str,
     """Check explicit constraints first, then constraints parsed from prompt.
 
     Supported constraint keys in the dataset:
-      max_words (int), min_words (int), must_include (list[str]),
+      max_words (int), min_words (int), max_sentences (int),
+      min_sentences (int), must_include (list[str]),
       must_not_include (list[str]), format ("json" | "bullets" | "yes_no"),
       json_keys (list[str] — keys a JSON-object response must contain)
     """
@@ -113,6 +133,14 @@ def score_instructions(prompt: str, response: str,
     if "min_words" in merged:
         add("min_words", len(words) >= merged["min_words"],
             f"{len(words)} >= {merged['min_words']} words")
+    if "max_sentences" in merged or "min_sentences" in merged:
+        sentences = count_sentences(response)
+        if "max_sentences" in merged:
+            add("max_sentences", sentences <= merged["max_sentences"],
+                f"{sentences} <= {merged['max_sentences']} sentences")
+        if "min_sentences" in merged:
+            add("min_sentences", sentences >= merged["min_sentences"],
+                f"{sentences} >= {merged['min_sentences']} sentences")
     for phrase in merged.get("must_include", []):
         add(f"must_include:{phrase}", phrase.lower() in response.lower(),
             "required phrase present" if phrase.lower() in response.lower()
