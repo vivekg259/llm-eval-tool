@@ -47,7 +47,9 @@ One JSON object per line. `prompt` and `response` are required;
 {"id": "summary-1", "prompt": "Summarise photosynthesis in maximum 15 words.", "response": "Plants convert sunlight, water and carbon dioxide into oxygen and glucose energy.", "expected": "Plants use sunlight water and carbon dioxide to make glucose and oxygen", "constraints": {"max_words": 15}}
 ```
 
-Supported constraints: `max_words`, `min_words`, `must_include` (list),
+Supported constraints: `max_words`, `min_words`, `max_sentences`,
+`min_sentences` (sentences are counted by ending punctuation, so a decimal
+like `3.14` does not split a sentence), `must_include` (list),
 `must_not_include` (list), `format` (`"json"` | `"bullets"` | `"yes_no"`),
 `json_keys` (list of keys a JSON-object response must contain — a response
 that is valid JSON but missing a required key still fails this check).
