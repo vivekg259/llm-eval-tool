@@ -3,8 +3,8 @@
 import unittest
 
 from eval_tool.report import evaluate, load_jsonl, to_csv
-from eval_tool.scorers import (flag_hallucinations, score_accuracy,
-                               score_instructions)
+from eval_tool.scorers import (count_sentences, flag_hallucinations,
+                               score_accuracy, score_instructions)
 
 
 class TestAccuracy(unittest.TestCase):
@@ -52,6 +52,28 @@ class TestInstructions(unittest.TestCase):
             result = score_instructions(
                 "Return JSON", response, {"json_keys": ["name", "age"]})
             self.assertLess(result["score"], 1.0, response)
+
+    def test_one_sentence_from_prompt(self):
+        ok = score_instructions("Explain gravity in one sentence.",
+                                "Gravity pulls objects together.")
+        bad = score_instructions("Explain gravity in one sentence.",
+                                 "Gravity pulls objects together. "
+                                 "It also keeps us on the ground.")
+        self.assertEqual(ok["score"], 1.0)
+        self.assertLess(bad["score"], 1.0)
+
+    def test_max_sentences_constraint(self):
+        result = score_instructions("Summarise", "One. Two! Three?",
+                                    {"max_sentences": 2})
+        check = [c for c in result["checks"]
+                 if c["check"] == "max_sentences"][0]
+        self.assertFalse(check["passed"])
+        self.assertIn("3 <= 2", check["detail"])
+
+    def test_count_sentences_ignores_decimals(self):
+        self.assertEqual(count_sentences("Pi is about 3.14."), 1)
+        self.assertEqual(count_sentences("No full stop here"), 1)
+        self.assertEqual(count_sentences(""), 0)
 
     def test_must_include(self):
         result = score_instructions("Invite", "hello", {"must_include": ["Python"]})
