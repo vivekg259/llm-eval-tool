@@ -4,7 +4,7 @@ A small, dependency-free Python CLI that scores LLM responses on the three
 things evaluators actually check:
 
 1. **Accuracy** — token-overlap F1 (precision/recall) against an expected answer, plus exact-match detection.
-2. **Instruction-following** — length limits, required/forbidden phrases, and format checks (JSON, bullet list, yes/no). Constraints can be declared per-row or parsed from the prompt itself ("in one word", "maximum 15 words", ...).
+2. **Instruction-following** — length limits, required/forbidden phrases, and format checks (JSON, bullet list, yes/no). Constraints can be declared per-row or parsed from the prompt itself ("in one word", "maximum 15 words", "in one sentence", ...).
 3. **Hallucination risk** — heuristic flags for unsupported numbers/dates, absolute claims ("guaranteed", "100%"), citation-style claims, fabricated-looking URLs and refusals. Flagged rows are listed for human review.
 
 An optional **LLM-as-judge** mode sends each row to Gemini or OpenAI for a
